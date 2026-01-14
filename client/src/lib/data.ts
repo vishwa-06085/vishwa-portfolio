@@ -1,4 +1,4 @@
-import { Cpu, Code, BookOpen, GraduationCap, Github, Linkedin, Mail, Smartphone, Globe, Terminal, Zap, CircuitBoard } from "lucide-react";
+import { Cpu, Code, BookOpen, GraduationCap, Github, Linkedin, Mail, Smartphone, Globe, Terminal, Zap, CircuitBoard, Settings } from "lucide-react";
 
 export const personalInfo = {
   name: "Vishwa R P",
