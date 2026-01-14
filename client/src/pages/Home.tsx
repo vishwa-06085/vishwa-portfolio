@@ -30,7 +30,7 @@ export default function Home() {
             transition={{ delay: 0.2 }}
             className="inline-block px-3 py-1 mb-4 border border-primary/30 rounded-full bg-primary/10 text-primary text-sm font-medium"
           >
-            Aspiring IES / GATE Officer
+            Aspiring Software & Embedded Engineer
           </motion.div>
           
           <h1 className="text-5xl md:text-7xl font-bold font-heading mb-6 leading-tight">

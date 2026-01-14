@@ -19,7 +19,7 @@ export default function About() {
               <Target className="w-10 h-10 text-primary mb-4" />
               <h3 className="text-xl font-bold mb-2">Career Vision</h3>
               <p className="text-muted-foreground">
-                Aspiring to serve the nation through IES/GATE, contributing to large-scale engineering infrastructure and innovation.
+                To build a strong foundation in the IT industry by working in a reputed organization, gaining hands-on experience and deep technical expertise, and eventually leveraging this knowledge to create innovative, scalable technology-driven products and ventures.
               </p>
             </CardContent>
           </Card>
@@ -29,7 +29,7 @@ export default function About() {
               <Zap className="w-10 h-10 text-purple-500 mb-4" />
               <h3 className="text-xl font-bold mb-2">Core Passion</h3>
               <p className="text-muted-foreground">
-                Deeply interested in Power Systems and Embedded Technologies, finding efficient solutions for modern energy challenges.
+                 Passionate about building technology-driven solutions by combining embedded systems and software development, with a strong interest in creating scalable and efficient real-world applications.
               </p>
             </CardContent>
           </Card>
@@ -39,7 +39,7 @@ export default function About() {
               <BookOpen className="w-10 h-10 text-blue-400 mb-4" />
               <h3 className="text-xl font-bold mb-2">Lifelong Learner</h3>
               <p className="text-muted-foreground">
-                Constantly upgrading skills in both hardware design and software programming to stay ahead in the tech curve.
+                Continuously learning and upgrading skills in software development, embedded systems, and emerging technologies to stay adaptable and relevant in a fast-evolving tech ecosystem.
               </p>
             </CardContent>
           </Card>
@@ -49,15 +49,16 @@ export default function About() {
           <h2 className="text-2xl font-bold mb-6">My Journey</h2>
           <div className="space-y-4 text-lg text-muted-foreground leading-relaxed">
             <p>
-              Hello! I am {personalInfo.name}, currently pursuing my Bachelor's degree in Electrical and Electronics Engineering. 
-              My journey began with a curiosity about how things work, which quickly evolved into a rigorous pursuit of engineering excellence.
+              Hello! I am {personalInfo.name}, currently pursuing my Bachelor’s degree in Electrical and Electronics Engineering. 
+                My journey began with a curiosity about technology and problem-solving, which gradually shaped my interest in both engineering fundamentals and modern software development.
             </p>
             <p>
-              I believe that the future belongs to those who can bridge the gap between traditional hardware engineering and modern software capabilities. 
-              Whether it's optimizing power grids with IoT or designing efficient embedded controllers, I am driven by the impact technology has on society.
+              I strongly believe that impactful innovation happens at the intersection of hardware and software. 
+                From embedded systems to full-stack web applications, I enjoy building solutions that are practical, scalable, and aligned with real-world needs..
             </p>
             <p>
-              When I'm not studying complex circuit theories or coding microcontrollers, I enjoy staying updated with the latest tech trends and working on hobby projects that challenge my problem-solving skills.
+              Beyond academics, I actively explore emerging technologies, strengthen my programming skills, and work on personal projects that challenge my logical thinking and creativity. 
+                I am driven by continuous learning and the goal of creating technology-driven products with real impact.
             </p>
           </div>
         </div>

@@ -4,14 +4,14 @@ export const personalInfo = {
   name: "Vishwa R P",
   title: "Electrical & Electronics Engineer",
   tagline: "Engineering sustainable solutions for a brighter future",
-  email: "vishwarp2005@gmail.com",
-  phone: "+91 9489240366",
+  email: "vishwa.r.p06085@gmail.com",
+  phone: "+91 9629491056",
   location: "Tamil Nadu, India",
-  about: "I am a dedicated Electrical and Electronics Engineering student with a strong passion for power systems, embedded systems, and industrial automation. My career vision is focused on clearing IES/GATE exams to contribute to national-level engineering projects and technological advancement. I am committed to continuous learning and applying technical excellence to solve real-world engineering challenges.",
+  about: "I am a dedicated Electrical and Electronics Engineering student with a strong interest in technology and problem-solving. I aspire to build my career in the IT sector by securing a position in a reputed organization where I can continuously enhance my technical skills and gain real-world industry experience. I am passionate about learning, adapting to new technologies, and delivering efficient software-driven solutions.",
   social: {
-    linkedin: "https://www.linkedin.com/in/vishwa-r-p-24376b290/",
-    github: "https://github.com/Vishwa-RP",
-    email: "mailto:vishwarp2005@gmail.com"
+    linkedin: "https://www.linkedin.com/in/vishwa-r-p-932330215/",
+    github: "https://github.com/vishwa-06085",
+    email: "mailto:vishwa.r.p06085@gmail.com"
   }
 };
 
@@ -24,8 +24,8 @@ export const skills = [
       "Power Systems",
       "Power Electronics",
       "Control Systems",
-      "Signals and Systems",
       "Analog Electronics",
+      "Signals and Systems",
       "Digital Electronics",
       "Embedded Systems"
     ]
@@ -53,9 +53,9 @@ export const skills = [
       "C++",
       "Embedded C++",
       "Java",
-      "Data Structures & Algorithms (Java)",
       "DBMS",
-      "SQL"
+       "SQL",
+      "Data Structures & Algorithms (Java)"
     ]
   },
   {
@@ -83,8 +83,8 @@ export const skills = [
       "Problem Solving",
       "Analytical Thinking",
       "Communication Skills",
-      "Team Collaboration",
       "Adaptability",
+      "Team Collaboration",
       "Technical Writing",
       "Project Management"
     ]
@@ -101,12 +101,12 @@ export const projects = [
     tech: [
       "IoT Sensors",
       "Cloud Computing",
+      "Embedded Systems",
       "Mobile Application",
       "Real-Time Monitoring",
-      "Embedded Systems"
     ],
     image:
-      "https://images.unsplash.com/photo-1581091215367-59ab6c55d45b?auto=format&fit=crop&q=80&w=1000"
+      "https://www.crises-control.com/wp-content/uploads/elementor/thumbs/Blog-Banner-5-quv5ldbimlriorp7zgmdup21n6mlwxq8fd40ysk30m.png"
   },
   {
     title: "SkillForge – Learning Module Tracker",
@@ -136,7 +136,7 @@ export const projects = [
       "Hardware Design"
     ],
     image:
-      "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&q=80&w=1000"
+      "https://s.alicdn.com/@sc02/kf/H737fd0ba65e448e2bf6aea465da1138as.jpg"
   }
 ];
 

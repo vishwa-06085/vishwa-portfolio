@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, Cpu } from "lucide-react";
+import { Menu, X, Layers } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Navbar() {
@@ -21,7 +21,7 @@ export default function Navbar() {
       <div className="container mx-auto px-6 py-4 flex items-center justify-between">
         <Link href="/">
           <a className="flex items-center space-x-2 text-primary hover:text-primary/80 transition-colors">
-            <Cpu className="w-8 h-8" />
+            <Layers className="w-8 h-8 text-primary" />
             <span className="text-xl font-heading font-bold tracking-tighter text-foreground">VISHWA R P</span>
           </a>
         </Link>
