@@ -1,9 +1,17 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { profileApi } from "@/lib/api";
 import { personalInfo } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Target, Zap, BookOpen } from "lucide-react";
 
 export default function About() {
+  const [profile, setProfile] = useState<any>(null);
+
+  useEffect(() => {
+    profileApi.get().then(setProfile).catch(() => {});
+  }, []);
+
   return (
     <div className="container mx-auto px-6 py-12">
       <motion.div
@@ -49,8 +57,9 @@ export default function About() {
           <h2 className="text-2xl font-bold mb-6">My Journey</h2>
           <div className="space-y-4 text-lg text-muted-foreground leading-relaxed">
             <p>
-              Hello! I am {personalInfo.name}, currently pursuing my Bachelor’s degree in Electrical and Electronics Engineering. 
-                My journey began with a curiosity about technology and problem-solving, which gradually shaped my interest in both engineering fundamentals and modern software development.
+              {profile?.about
+                ? `Hello! I am ${profile.name || personalInfo.name}. ${profile.about}`
+                : `Hello! I am ${personalInfo.name}, currently pursuing my Bachelor’s degree in Electrical and Electronics Engineering. My journey began with a curiosity about technology and problem-solving, which gradually shaped my interest in both engineering fundamentals and modern software development.`}
             </p>
             <p>
               I strongly believe that impactful innovation happens at the intersection of hardware and software. 

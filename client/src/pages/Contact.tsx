@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { messagesApi, profileApi } from "@/lib/api";
 import { personalInfo } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,19 +21,26 @@ import {
 } from "@/components/ui/form";
 
 const formSchema = z.object({
-  name: z.string().min(2, {
+  name: z.string().trim().min(2, {
     message: "Name must be at least 2 characters.",
-  }),
-  email: z.string().email({
+  }).max(100, { message: "Name must be 100 characters or fewer." }),
+  email: z.string().trim().email({
     message: "Please enter a valid email address.",
-  }),
-  message: z.string().min(10, {
+  }).max(254, { message: "Email must be 254 characters or fewer." }),
+  message: z.string().trim().min(10, {
     message: "Message must be at least 10 characters.",
-  }),
+  }).max(5000, { message: "Message must be 5000 characters or fewer." }),
+  website: z.string().max(0),
 });
 
 export default function Contact() {
   const { toast } = useToast();
+  const [profile, setProfile] = useState<any>(null);
+  const [submissionStatus, setSubmissionStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  useEffect(() => {
+    profileApi.get().then(setProfile).catch(() => {});
+  }, []);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -39,16 +48,22 @@ export default function Contact() {
       name: "",
       email: "",
       message: "",
+      website: "",
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
-    toast({
-      title: "Message Sent!",
-      description: "Thanks for reaching out. I'll get back to you soon.",
-    });
-    form.reset();
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setSubmissionStatus(null);
+    try {
+      await messagesApi.submit(values);
+      form.reset();
+      setSubmissionStatus({ type: "success", message: "Thanks for reaching out. Your message has been sent." });
+      toast({ title: "Message Sent!", description: "Thanks for reaching out. I'll get back to you soon." });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to send your message. Please try again.";
+      setSubmissionStatus({ type: "error", message });
+      toast({ title: "Message not sent", description: message, variant: "destructive" });
+    }
   }
 
   return (
@@ -71,8 +86,11 @@ export default function Contact() {
                 </div>
                 <div>
                   <h3 className="font-bold text-lg mb-1">Email</h3>
-                  <a href={personalInfo.social.email} className="text-muted-foreground hover:text-primary transition-colors">
-                    {personalInfo.email}
+                  <a
+                    href={profile?.social?.email || (profile?.email ? `mailto:${profile.email}` : personalInfo.social.email)}
+                    className="text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    {profile?.email || personalInfo.email}
                   </a>
                 </div>
               </CardContent>
@@ -85,7 +103,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <h3 className="font-bold text-lg mb-1">LinkedIn</h3>
-                  <a href={personalInfo.social.linkedin} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-purple-500 transition-colors">
+                  <a href={profile?.social?.linkedin || personalInfo.social.linkedin} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-purple-500 transition-colors">
                     Connect on LinkedIn
                   </a>
                 </div>
@@ -99,7 +117,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <h3 className="font-bold text-lg mb-1">GitHub</h3>
-                  <a href={personalInfo.social.github} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-white transition-colors">
+                  <a href={profile?.social?.github || personalInfo.social.github} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-white transition-colors">
                     View Repositories
                   </a>
                 </div>
@@ -114,7 +132,7 @@ export default function Contact() {
                 <div>
                   <h3 className="font-bold text-lg mb-1">Phone</h3>
                   <p className="text-muted-foreground">
-                    {personalInfo.phone}
+                    {profile?.phone || personalInfo.phone}
                   </p>
                 </div>
               </CardContent>
@@ -131,6 +149,14 @@ export default function Contact() {
               <h2 className="text-2xl font-bold mb-6">Send a Message</h2>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="hidden"
+                    {...form.register("website")}
+                  />
                   <FormField
                     control={form.control}
                     name="name"
@@ -170,8 +196,21 @@ export default function Contact() {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
-                    Send Message <Send className="w-4 h-4 ml-2" />
+                  {submissionStatus && (
+                    <p
+                      role={submissionStatus.type === "success" ? "status" : "alert"}
+                      className={submissionStatus.type === "success" ? "text-sm text-green-400" : "text-sm text-destructive"}
+                    >
+                      {submissionStatus.message}
+                    </p>
+                  )}
+                  <Button
+                    type="submit"
+                    disabled={form.formState.isSubmitting}
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                  >
+                    {form.formState.isSubmitting ? "Sending…" : "Send Message"}
+                    {!form.formState.isSubmitting && <Send className="w-4 h-4 ml-2" />}
                   </Button>
                 </form>
               </Form>

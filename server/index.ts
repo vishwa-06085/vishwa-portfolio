@@ -1,7 +1,11 @@
+import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
+import cors from "cors";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { startDBConnection } from "./db";
+import apiRouter from "./api";
 
 const app = express();
 const httpServer = createServer(app);
@@ -21,6 +25,17 @@ app.use(
 );
 
 app.use(express.urlencoded({ extended: false }));
+app.use(cors({ origin: true, credentials: true }));
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+// Connect to MongoDB in the background so the web server remains available.
+startDBConnection();
+
+// Mount CMS API
+app.use("/api", apiRouter);
 
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
@@ -62,12 +77,13 @@ app.use((req, res, next) => {
 (async () => {
   await registerRoutes(httpServer, app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
+    if (res.headersSent) return next(err);
+    if (status >= 500) console.error("[express] request failed:", err.name || "Error");
+    res.status(status).json({
+      message: status >= 500 ? "An unexpected server error occurred." : err.message || "Request failed",
+    });
   });
 
   // importantly only setup vite in development and after
@@ -85,7 +101,7 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5000", 10);
-  httpServer.listen(port, "localhost", () => {
+  httpServer.listen(port, "0.0.0.0", () => {
     log(`serving on port ${port}`);
   });
 })();
