@@ -36,11 +36,16 @@ export const upload = multer({
 export async function uploadToCloudinary(
   buffer: Buffer,
   folder: string,
-  resourceType: "image" | "raw" = "image"
+  resourceType: "image" | "raw" = "image",
+  publicId?: string
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
-      { folder: `vishwa-portfolio/${folder}`, resource_type: resourceType },
+      {
+        folder: `vishwa-portfolio/${folder}`,
+        resource_type: resourceType,
+        ...(publicId ? { public_id: publicId } : {}),
+      },
       (error, result) => {
         if (error || !result) return reject(error);
         resolve(result.secure_url);

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { profileApi } from "@/lib/api";
+import { profileApi, resumeUrls } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { FileText, Upload, ExternalLink, CheckCircle } from "lucide-react";
+import { FileText, Upload, ExternalLink, Download, CheckCircle } from "lucide-react";
 
 export default function AdminResume() {
   const [resumeUrl, setResumeUrl] = useState("");
@@ -42,10 +42,18 @@ export default function AdminResume() {
                 <p className="text-sm font-medium text-green-400">Resume uploaded</p>
                 <p className="text-xs text-muted-foreground truncate mt-0.5">{resumeUrl}</p>
               </div>
-              <a href={resumeUrl} target="_blank" rel="noopener noreferrer"
-                className="shrink-0 text-green-400 hover:text-green-300">
-                <ExternalLink className="w-4 h-4" />
-              </a>
+              <div className="flex shrink-0 gap-2">
+                <a href={resumeUrls.view} target="_blank" rel="noopener noreferrer">
+                  <Button variant="outline" size="sm">
+                    <ExternalLink className="mr-1 h-4 w-4" /> View Resume
+                  </Button>
+                </a>
+                <a href={resumeUrls.download}>
+                  <Button variant="outline" size="sm">
+                    <Download className="mr-1 h-4 w-4" /> Download Resume
+                  </Button>
+                </a>
+              </div>
             </div>
           ) : (
             <div className="flex items-center gap-4 p-4 bg-white/5 border border-white/10 rounded-xl">
@@ -60,7 +68,7 @@ export default function AdminResume() {
               <label className="flex-1 cursor-pointer flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 rounded-lg text-sm transition-colors border border-white/10">
                 <Upload className="w-4 h-4 shrink-0" />
                 <span className="truncate">{file ? file.name : "Choose PDF file"}</span>
-                <input type="file" accept=".pdf" className="hidden" onChange={e => setFile(e.target.files?.[0] || null)} />
+                <input type="file" accept="application/pdf,.pdf" className="hidden" onChange={e => setFile(e.target.files?.[0] || null)} />
               </label>
               <Button onClick={handleUpload} disabled={!file || uploading} className="shrink-0">
                 {uploading ? "Uploading…" : "Upload"}

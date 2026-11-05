@@ -1,4 +1,8 @@
 const BASE = "/api";
+export const resumeUrls = {
+  view: `${BASE}/resume/view`,
+  download: `${BASE}/resume/download`,
+};
 
 function getToken() {
   return localStorage.getItem("cms_token");

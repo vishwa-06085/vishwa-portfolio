@@ -23,6 +23,7 @@ export default function AdminProjects() {
   const [saving, setSaving] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [formError, setFormError] = useState("");
   const { toast } = useToast();
 
   async function load() {
@@ -36,6 +37,7 @@ export default function AdminProjects() {
     setEditing(null);
     setForm(empty);
     setImageFile(null);
+    setFormError("");
     setDialogOpen(true);
   }
 
@@ -43,10 +45,20 @@ export default function AdminProjects() {
     setEditing(p);
     setForm({ ...p, tech: Array.isArray(p.tech) ? p.tech.join(", ") : p.tech });
     setImageFile(null);
+    setFormError("");
     setDialogOpen(true);
   }
 
   async function handleSave() {
+    if (!form.title.trim()) {
+      setFormError("Enter a project title.");
+      return;
+    }
+    if (imageFile && (!imageFile.type.startsWith("image/") || imageFile.size > 5 * 1024 * 1024)) {
+      setFormError("Choose an image smaller than 5 MB.");
+      return;
+    }
+    setFormError("");
     setSaving(true);
     try {
       const data = { ...form, tech: form.tech.split(",").map((t: string) => t.trim()).filter(Boolean) };
@@ -132,7 +144,7 @@ export default function AdminProjects() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label>Title *</Label>
-                <Input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="bg-background/50 border-white/10" />
+                <Input required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="bg-background/50 border-white/10" />
               </div>
               <div className="space-y-1.5">
                 <Label>Category</Label>
@@ -159,9 +171,10 @@ export default function AdminProjects() {
             </div>
             <div className="space-y-1.5">
               <Label>Project Image</Label>
-              <Input type="file" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] || null)} className="bg-background/50 border-white/10" />
+              <Input type="file" accept="image/*" onChange={e => { setImageFile(e.target.files?.[0] || null); setFormError(""); }} className="bg-background/50 border-white/10" />
               {editing?.imageUrl && !imageFile && <img src={editing.imageUrl} className="h-20 rounded-lg mt-2 object-cover" />}
             </div>
+            {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
             <div className="flex gap-6">
               <label className="flex items-center gap-2 cursor-pointer text-sm">
                 <input type="checkbox" checked={form.featured} onChange={e => setForm({ ...form, featured: e.target.checked })} className="accent-primary" />

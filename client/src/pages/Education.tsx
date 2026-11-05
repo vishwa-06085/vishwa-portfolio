@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { educationApi, experienceApi } from "@/lib/api";
+import { displayDateRange } from "@/lib/date-utils";
 import { education as fallbackEdu, experiences as fallbackExp } from "@/lib/data";
 import { GraduationCap, Briefcase } from "lucide-react";
 
@@ -41,7 +42,9 @@ export default function Education() {
                   <div className="glass-card p-6 rounded-xl hover:border-primary/30 transition-colors">
                     <div className="flex flex-col md:flex-row md:justify-between md:items-start mb-2">
                       <h3 className="text-xl font-bold text-foreground">{edu.degree}</h3>
-                      <span className="text-sm font-mono text-primary bg-primary/10 px-2 py-1 rounded">{edu.year}</span>
+                      <span className="text-sm font-mono text-primary bg-primary/10 px-2 py-1 rounded">
+                        {displayDateRange(edu.startDate, edu.endDate, edu.year)}
+                      </span>
                     </div>
                     <p className="text-lg text-muted-foreground mb-1">{edu.institution}</p>
                     {edu.cgpa && <p className="text-sm text-primary mb-1">CGPA: {edu.cgpa}</p>}
@@ -65,7 +68,9 @@ export default function Education() {
                   <div className="glass-card p-6 rounded-xl hover:border-purple-500/30 transition-colors">
                     <div className="flex flex-col md:flex-row md:justify-between md:items-start mb-2">
                       <h3 className="text-xl font-bold text-foreground">{exp.role}</h3>
-                      <span className="text-sm font-mono text-purple-400 bg-purple-500/10 px-2 py-1 rounded">{exp.period}</span>
+                      <span className="text-sm font-mono text-purple-400 bg-purple-500/10 px-2 py-1 rounded">
+                        {displayDateRange(exp.startDate, exp.endDate, exp.period)}
+                      </span>
                     </div>
                     <p className="text-lg text-muted-foreground mb-2">{exp.company}</p>
                     <p className="text-sm text-gray-400">{exp.description}</p>

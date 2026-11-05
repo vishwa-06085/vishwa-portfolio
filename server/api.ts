@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Admin, Profile, Project, Skill, Certificate, Education, Experience, ContactMessage } from "./models/index.js";
 import { requireAuth, signToken, AuthRequest } from "./middleware/auth.js";
 import { upload, uploadToCloudinary } from "./middleware/upload.js";
+import { compareNewest, legacyDateTimestamp } from "./sorting.js";
 
 const router = Router();
 
@@ -19,6 +20,18 @@ const contactMessageSchema = z.object({
   email: z.string().trim().email().max(254),
   message: z.string().trim().min(10).max(5000),
   website: z.string().max(2000).optional(),
+});
+const projectSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  category: z.string().max(200).optional().default(""),
+  description: z.string().max(10000).optional().default(""),
+  tech: z.array(z.string().max(100)).optional().default([]),
+  imageUrl: z.string().max(2048).optional().default(""),
+  githubUrl: z.string().max(2048).optional().default(""),
+  demoUrl: z.string().max(2048).optional().default(""),
+  featured: z.boolean().optional().default(false),
+  published: z.boolean().optional().default(true),
+  order: z.number().int().optional().default(0),
 });
 const messageRateLimit = new Map<string, number[]>();
 const MESSAGE_RATE_LIMIT = 5;
@@ -41,6 +54,74 @@ function limitMessageSubmissions(req: Request, res: Response, next: NextFunction
 
 function sanitizeContactText(value: string) {
   return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
+}
+
+function normalizeDateFields(data: Record<string, unknown>, fields: string[]): string | null {
+  for (const field of fields) {
+    const value = data[field];
+    if (value === undefined || value === null || value === "") {
+      delete data[field];
+      continue;
+    }
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return `Invalid ${field}. Use a valid calendar date.`;
+    }
+    const date = new Date(`${value}T00:00:00.000Z`);
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+      return `Invalid ${field}. Use a valid calendar date.`;
+    }
+    data[field] = date;
+  }
+  return null;
+}
+
+async function sendResume(req: Request, res: Response, next: NextFunction) {
+  try {
+    const profile = await Profile.findOne().select("resumeUrl").lean();
+    if (!profile?.resumeUrl) return res.status(404).json({ message: "No resume is available." });
+
+    const resumeUrl = new URL(profile.resumeUrl);
+    if (
+      resumeUrl.protocol !== "https:" ||
+      resumeUrl.hostname !== "res.cloudinary.com" ||
+      !resumeUrl.pathname.includes("/raw/upload/")
+    ) {
+      return res.status(502).json({ message: "The stored resume URL is invalid." });
+    }
+
+    const upstream = await fetch(resumeUrl, {
+      signal: AbortSignal.timeout(15000),
+      redirect: "error",
+    });
+    if (!upstream.ok || !upstream.body) {
+      return res.status(502).json({ message: "The resume file is currently unavailable." });
+    }
+    const contentLength = Number(upstream.headers.get("content-length"));
+    if (Number.isFinite(contentLength) && contentLength > 5 * 1024 * 1024) {
+      return res.status(502).json({ message: "The stored resume exceeds the supported file size." });
+    }
+
+    const bytes = Buffer.from(await upstream.arrayBuffer());
+    if (
+      bytes.length === 0 ||
+      bytes.length > 5 * 1024 * 1024 ||
+      bytes.subarray(0, 5).toString("ascii") !== "%PDF-"
+    ) {
+      return res.status(502).json({ message: "The stored resume is not a valid PDF." });
+    }
+
+    const disposition = req.path.endsWith("/download") ? "attachment" : "inline";
+    res.set({
+      "Content-Type": "application/pdf",
+      "Content-Length": bytes.length.toString(),
+      "Content-Disposition": `${disposition}; filename="resume.pdf"`,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "public, max-age=300",
+    });
+    return res.send(bytes);
+  } catch (error) {
+    return next(error);
+  }
 }
 
 // ── Contact messages ─────────────────────────────────────────────────────────
@@ -127,6 +208,9 @@ router.get("/auth/me", requireAuth, async (req: AuthRequest, res: Response) => {
   res.json(admin);
 });
 
+router.get("/resume/view", sendResume);
+router.get("/resume/download", sendResume);
+
 // ── Profile ──────────────────────────────────────────────────────────────────
 router.get("/profile", async (_req, res) => {
   const profile = await Profile.findOne();
@@ -158,7 +242,15 @@ router.post("/profile/photo", requireAuth, upload.single("photo"), async (req: A
 router.post("/profile/resume", requireAuth, upload.single("resume"), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     if (!req.file) return res.status(400).json({ message: "No file uploaded" });
-    const url = await uploadToCloudinary(req.file.buffer, "resume", "raw");
+    if (req.file.mimetype !== "application/pdf" || req.file.buffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
+      return res.status(400).json({ message: "Please upload a valid PDF file." });
+    }
+    const url = await uploadToCloudinary(
+      req.file.buffer,
+      "resume",
+      "raw",
+      `resume-${Date.now()}.pdf`
+    );
     let profile = await Profile.findOne();
     if (!profile) profile = new Profile();
     profile.resumeUrl = url;
@@ -178,14 +270,20 @@ router.get(
   },
   async (req, res) => {
     const filter = req.query.all === "true" ? {} : { published: true };
-    const projects = await Project.find(filter).sort({ order: 1, createdAt: -1 });
+    const projects = await Project.find(filter).lean();
+    projects.sort((left, right) =>
+      Number(right.featured) - Number(left.featured) ||
+      compareNewest(left, right, (project) => legacyDateTimestamp(project.createdAt))
+    );
     res.json(projects);
   }
 );
 
 router.post("/projects", requireAuth, upload.single("image"), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const data = JSON.parse(req.body.data || "{}");
+    const parsed = projectSchema.safeParse(JSON.parse(req.body.data || "{}"));
+    if (!parsed.success) return res.status(400).json({ message: "Please provide a valid project title and details." });
+    const data = parsed.data;
     if (req.file) data.imageUrl = await uploadToCloudinary(req.file.buffer, "projects");
     const project = await Project.create(data);
     res.status(201).json(project);
@@ -196,9 +294,12 @@ router.post("/projects", requireAuth, upload.single("image"), async (req: AuthRe
 
 router.put("/projects/:id", requireAuth, upload.single("image"), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const data = JSON.parse(req.body.data || "{}");
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid project ID." });
+    const parsed = projectSchema.safeParse(JSON.parse(req.body.data || "{}"));
+    if (!parsed.success) return res.status(400).json({ message: "Please provide a valid project title and details." });
+    const data = parsed.data;
     if (req.file) data.imageUrl = await uploadToCloudinary(req.file.buffer, "projects");
-    const project = await Project.findByIdAndUpdate(req.params.id, data, { new: true });
+    const project = await Project.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
     if (!project) return res.status(404).json({ message: "Not found" });
     res.json(project);
   } catch (error) {
@@ -235,14 +336,35 @@ router.delete("/skills/:id", requireAuth, async (req: AuthRequest, res: Response
 
 // ── Certificates ─────────────────────────────────────────────────────────────
 router.get("/certificates", async (_req, res) => {
-  const certs = await Certificate.find().sort({ createdAt: -1 });
+  const certs = await Certificate.find().lean();
+  certs.sort((left, right) =>
+    compareNewest(left, right, (certificate) =>
+    legacyDateTimestamp(certificate.issueDate) ?? legacyDateTimestamp(certificate.date)
+    )
+  );
   res.json(certs);
 });
 
 router.post("/certificates", requireAuth, upload.single("image"), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const data = JSON.parse(req.body.data || "{}");
-    if (req.file) data.imageUrl = await uploadToCloudinary(req.file.buffer, "certificates");
+    const dateError = normalizeDateFields(data, ["issueDate"]);
+    if (dateError) return res.status(400).json({ message: dateError });
+    if (req.file?.mimetype === "application/pdf") {
+      if (req.file.buffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
+        return res.status(400).json({ message: "Please upload a valid PDF certificate." });
+      }
+      data.documentUrl = await uploadToCloudinary(
+        req.file.buffer,
+        "certificates",
+        "raw",
+        `certificate-${Date.now()}.pdf`
+      );
+      data.imageUrl = "";
+    } else if (req.file) {
+      data.imageUrl = await uploadToCloudinary(req.file.buffer, "certificates");
+      data.documentUrl = "";
+    }
     const cert = await Certificate.create(data);
     res.status(201).json(cert);
   } catch (error) {
@@ -253,8 +375,24 @@ router.post("/certificates", requireAuth, upload.single("image"), async (req: Au
 router.put("/certificates/:id", requireAuth, upload.single("image"), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const data = JSON.parse(req.body.data || "{}");
-    if (req.file) data.imageUrl = await uploadToCloudinary(req.file.buffer, "certificates");
-    const cert = await Certificate.findByIdAndUpdate(req.params.id, data, { new: true });
+    const dateError = normalizeDateFields(data, ["issueDate"]);
+    if (dateError) return res.status(400).json({ message: dateError });
+    if (req.file?.mimetype === "application/pdf") {
+      if (req.file.buffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
+        return res.status(400).json({ message: "Please upload a valid PDF certificate." });
+      }
+      data.documentUrl = await uploadToCloudinary(
+        req.file.buffer,
+        "certificates",
+        "raw",
+        `certificate-${Date.now()}.pdf`
+      );
+      data.imageUrl = "";
+    } else if (req.file) {
+      data.imageUrl = await uploadToCloudinary(req.file.buffer, "certificates");
+      data.documentUrl = "";
+    }
+    const cert = await Certificate.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
     if (!cert) return res.status(404).json({ message: "Not found" });
     res.json(cert);
   } catch (error) {
@@ -269,17 +407,29 @@ router.delete("/certificates/:id", requireAuth, async (req: AuthRequest, res: Re
 
 // ── Education ────────────────────────────────────────────────────────────────
 router.get("/education", async (_req, res) => {
-  const edu = await Education.find().sort({ order: 1 });
+  const edu = await Education.find().lean();
+  edu.sort((left, right) =>
+    compareNewest(left, right, (item) =>
+      legacyDateTimestamp(item.startDate) ?? legacyDateTimestamp(item.year)
+    )
+  );
   res.json(edu);
 });
 
 router.post("/education", requireAuth, async (req: AuthRequest, res: Response) => {
-  const edu = await Education.create(req.body);
+  const data = { ...req.body };
+  const dateError = normalizeDateFields(data, ["startDate", "endDate"]);
+  if (dateError) return res.status(400).json({ message: dateError });
+  const edu = await Education.create(data);
   res.status(201).json(edu);
 });
 
 router.put("/education/:id", requireAuth, async (req: AuthRequest, res: Response) => {
-  const edu = await Education.findByIdAndUpdate(req.params.id, req.body, { new: true });
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid education ID." });
+  const data = { ...req.body };
+  const dateError = normalizeDateFields(data, ["startDate", "endDate"]);
+  if (dateError) return res.status(400).json({ message: dateError });
+  const edu = await Education.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
   if (!edu) return res.status(404).json({ message: "Not found" });
   res.json(edu);
 });
@@ -291,17 +441,29 @@ router.delete("/education/:id", requireAuth, async (req: AuthRequest, res: Respo
 
 // ── Experience ───────────────────────────────────────────────────────────────
 router.get("/experience", async (_req, res) => {
-  const exp = await Experience.find().sort({ order: 1 });
+  const exp = await Experience.find().lean();
+  exp.sort((left, right) =>
+    compareNewest(left, right, (item) =>
+      legacyDateTimestamp(item.startDate) ?? legacyDateTimestamp(item.period)
+    )
+  );
   res.json(exp);
 });
 
 router.post("/experience", requireAuth, async (req: AuthRequest, res: Response) => {
-  const exp = await Experience.create(req.body);
+  const data = { ...req.body };
+  const dateError = normalizeDateFields(data, ["startDate", "endDate"]);
+  if (dateError) return res.status(400).json({ message: dateError });
+  const exp = await Experience.create(data);
   res.status(201).json(exp);
 });
 
 router.put("/experience/:id", requireAuth, async (req: AuthRequest, res: Response) => {
-  const exp = await Experience.findByIdAndUpdate(req.params.id, req.body, { new: true });
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid experience ID." });
+  const data = { ...req.body };
+  const dateError = normalizeDateFields(data, ["startDate", "endDate"]);
+  if (dateError) return res.status(400).json({ message: dateError });
+  const exp = await Experience.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
   if (!exp) return res.status(404).json({ message: "Not found" });
   res.json(exp);
 });
@@ -328,17 +490,24 @@ for (const layer of router.stack) {
 
 router.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
   if (res.headersSent) return next(error);
-  const failure = error as { name?: string };
+  const failure = error as { name?: string; code?: string; message?: string };
   const databaseUnavailable = mongoose.connection.readyState !== 1 ||
     ["MongoServerSelectionError", "MongooseServerSelectionError", "MongoNetworkError", "MongoNetworkTimeoutError", "MongoTopologyClosedError"].includes(failure.name || "");
-  const invalidRequest = ["SyntaxError", "ValidationError", "CastError"].includes(failure.name || "");
-  const status = databaseUnavailable ? 503 : invalidRequest ? 400 : 500;
+  const uploadFailure = failure.name === "MulterError" ||
+    failure.code?.startsWith("LIMIT_") ||
+    failure.message === "Only images and PDFs are allowed";
+  const invalidRequest = ["SyntaxError", "ValidationError", "CastError"].includes(failure.name || "") ||
+    uploadFailure;
+  const status = databaseUnavailable ? 503 : uploadFailure && failure.code === "LIMIT_FILE_SIZE" ? 413 : invalidRequest ? 400 : 500;
   if (status === 503) {
     res.set("Retry-After", "5");
     console.error(`[api] ${req.method} ${req.path} failed: database unavailable (${failure.name || "DatabaseError"})`);
     return res.status(status).json({ message: "Database temporarily unavailable. Please try again shortly." });
   }
-  if (status === 400) return res.status(status).json({ message: "Invalid request data." });
+  if (status === 400) return res.status(status).json({
+    message: uploadFailure ? "The uploaded file is invalid or exceeds the 5 MB limit." : "Invalid request data.",
+  });
+  if (status === 413) return res.status(status).json({ message: "The uploaded file exceeds the 5 MB limit." });
   console.error(`[api] ${req.method} ${req.path} failed: ${failure.name || "Error"}`);
   return res.status(status).json({ message: "An unexpected server error occurred." });
 });

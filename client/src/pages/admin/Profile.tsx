@@ -30,13 +30,15 @@ export default function AdminProfile() {
   async function handleSave() {
     setSaving(true);
     try {
+      let updatedProfile = form;
       if (photoFile) {
         const { photoUrl } = await profileApi.uploadPhoto(photoFile);
-        setForm((f: any) => ({ ...f, photoUrl }));
+        updatedProfile = { ...form, photoUrl };
+        setForm(updatedProfile);
         setPhotoPreview(photoUrl);
         setPhotoFile(null);
       }
-      await profileApi.update(form);
+      await profileApi.update(updatedProfile);
       toast({ title: "Profile updated successfully" });
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });

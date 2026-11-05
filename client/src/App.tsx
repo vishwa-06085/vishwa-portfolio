@@ -11,6 +11,7 @@ import About from "@/pages/About";
 import Skills from "@/pages/Skills";
 import Projects from "@/pages/Projects";
 import Education from "@/pages/Education";
+import Certificates from "@/pages/Certificates";
 import Contact from "@/pages/Contact";
 import NotFound from "@/pages/not-found";
 
@@ -35,6 +36,7 @@ function PublicRouter() {
         <Route path="/skills" component={Skills} />
         <Route path="/projects" component={Projects} />
         <Route path="/education" component={Education} />
+        <Route path="/certificates" component={Certificates} />
         <Route path="/contact" component={Contact} />
         <Route component={NotFound} />
       </Switch>

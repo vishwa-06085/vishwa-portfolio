@@ -13,13 +13,14 @@ export default function Navbar() {
     { href: "/skills", label: "Skills" },
     { href: "/projects", label: "Projects" },
     { href: "/education", label: "Education" },
+    { href: "/certificates", label: "Certificates" },
     { href: "/contact", label: "Contact" },
   ];
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-white/10">
       <div className="container mx-auto px-6 py-4 flex items-center justify-between">
-        <Link href="/">
+        <Link href="/" asChild>
           <a className="flex items-center space-x-2 text-primary hover:text-primary/80 transition-colors">
             <Layers className="w-8 h-8 text-primary" />
             <span className="text-xl font-heading font-bold tracking-tighter text-foreground">VISHWA R P</span>
@@ -27,9 +28,9 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <div className="hidden md:flex items-center space-x-8">
+        <div className="hidden md:flex items-center space-x-4 lg:space-x-8">
           {links.map((link) => (
-            <Link key={link.href} href={link.href}>
+            <Link key={link.href} href={link.href} asChild>
               <a className={`text-sm font-medium transition-colors hover:text-primary relative group ${
                 location === link.href ? "text-primary" : "text-muted-foreground"
               }`}>
@@ -65,12 +66,16 @@ export default function Navbar() {
           >
             <div className="px-6 py-4 flex flex-col space-y-4">
               {links.map((link) => (
-                <Link key={link.href} href={link.href}>
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  asChild
+                  onClick={() => setIsOpen(false)}
+                >
                   <a
                     className={`block text-lg font-medium ${
                       location === link.href ? "text-primary" : "text-muted-foreground"
                     }`}
-                    onClick={() => setIsOpen(false)}
                   >
                     {link.label}
                   </a>

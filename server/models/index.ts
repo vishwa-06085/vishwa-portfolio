@@ -50,6 +50,8 @@ export interface IProject extends Document {
   featured: boolean;
   published: boolean;
   order: number;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 const ProjectSchema = new Schema<IProject>(
   {
@@ -88,7 +90,9 @@ export interface ICertificate extends Document {
   name: string;
   organization: string;
   date: string;
+  issueDate?: Date;
   imageUrl: string;
+  documentUrl: string;
   verifyUrl: string;
 }
 const CertificateSchema = new Schema<ICertificate>(
@@ -96,7 +100,9 @@ const CertificateSchema = new Schema<ICertificate>(
     name: { type: String, required: true },
     organization: String,
     date: String,
+    issueDate: Date,
     imageUrl: { type: String, default: "" },
+    documentUrl: { type: String, default: "" },
     verifyUrl: { type: String, default: "" },
   },
   { timestamps: true }
@@ -109,6 +115,8 @@ export interface IEducation extends Document {
   institution: string;
   department: string;
   year: string;
+  startDate?: Date;
+  endDate?: Date;
   cgpa: string;
   description: string;
   order: number;
@@ -118,6 +126,8 @@ const EducationSchema = new Schema<IEducation>({
   institution: String,
   department: String,
   year: String,
+  startDate: Date,
+  endDate: Date,
   cgpa: String,
   description: String,
   order: { type: Number, default: 0 },
@@ -129,6 +139,8 @@ export interface IExperience extends Document {
   role: string;
   company: string;
   period: string;
+  startDate?: Date;
+  endDate?: Date;
   description: string;
   order: number;
 }
@@ -136,6 +148,8 @@ const ExperienceSchema = new Schema<IExperience>({
   role: { type: String, required: true },
   company: String,
   period: String,
+  startDate: Date,
+  endDate: Date,
   description: String,
   order: { type: Number, default: 0 },
 });

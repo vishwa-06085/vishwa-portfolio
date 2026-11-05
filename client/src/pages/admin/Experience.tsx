@@ -9,8 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { dateInputRange, displayDateRange } from "@/lib/date-utils";
 
-const empty = { role: "", company: "", period: "", description: "", order: 0 };
+const empty = { role: "", company: "", period: "", startDate: "", endDate: "", description: "", order: 0 };
 
 export default function AdminExperience() {
   const [items, setItems] = useState<any[]>([]);
@@ -30,7 +31,14 @@ export default function AdminExperience() {
   useEffect(() => { load(); }, []);
 
   function openCreate() { setEditing(null); setForm(empty); setDialogOpen(true); }
-  function openEdit(e: any) { setEditing(e); setForm(e); setDialogOpen(true); }
+  function openEdit(e: any) {
+    setEditing(e);
+    setForm({
+      ...e,
+      ...dateInputRange(e.startDate, e.endDate, e.period),
+    });
+    setDialogOpen(true);
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -70,7 +78,7 @@ export default function AdminExperience() {
                 <div className="flex-1">
                   <h3 className="font-semibold">{e.role}</h3>
                   <p className="text-sm text-muted-foreground">{e.company}</p>
-                  <p className="text-xs text-primary mt-1">{e.period}</p>
+                  <p className="text-xs text-primary mt-1">{displayDateRange(e.startDate, e.endDate, e.period)}</p>
                 </div>
                 <div className="flex gap-1">
                   <Button size="icon" variant="ghost" onClick={() => openEdit(e)}><Pencil className="w-4 h-4" /></Button>
@@ -101,6 +109,16 @@ export default function AdminExperience() {
               <div className="space-y-1.5">
                 <Label>Period</Label>
                 <Input value={form.period} onChange={e => setForm({ ...form, period: e.target.value })} placeholder="Oct 2024" className="bg-background/50 border-white/10" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label>Start Date</Label>
+                <Input type="date" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })} className="bg-background/50 border-white/10" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>End Date</Label>
+                <Input type="date" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })} className="bg-background/50 border-white/10" />
               </div>
             </div>
             <div className="space-y-1.5">

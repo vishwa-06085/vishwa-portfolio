@@ -8,8 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Plus, Pencil, Trash2, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { dateInputValue, displayIssueDate } from "@/lib/date-utils";
 
-const empty = { name: "", organization: "", date: "", verifyUrl: "" };
+const empty = { name: "", organization: "", date: "", issueDate: "", verifyUrl: "" };
 
 export default function AdminCertificates() {
   const [certs, setCerts] = useState<any[]>([]);
@@ -30,7 +31,12 @@ export default function AdminCertificates() {
   useEffect(() => { load(); }, []);
 
   function openCreate() { setEditing(null); setForm(empty); setImageFile(null); setDialogOpen(true); }
-  function openEdit(c: any) { setEditing(c); setForm(c); setImageFile(null); setDialogOpen(true); }
+  function openEdit(c: any) {
+    setEditing(c);
+    setForm({ ...c, issueDate: dateInputValue(c.issueDate, c.date) });
+    setImageFile(null);
+    setDialogOpen(true);
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -74,7 +80,7 @@ export default function AdminCertificates() {
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-sm">{c.name}</h3>
                   <p className="text-xs text-muted-foreground">{c.organization}</p>
-                  <p className="text-xs text-muted-foreground">{c.date}</p>
+                  <p className="text-xs text-muted-foreground">{displayIssueDate(c.issueDate, c.date)}</p>
                   {c.verifyUrl && (
                     <a href={c.verifyUrl} target="_blank" rel="noopener noreferrer"
                       className="text-xs text-primary flex items-center gap-1 mt-1 hover:underline">
@@ -109,8 +115,8 @@ export default function AdminCertificates() {
                 <Input value={form.organization} onChange={e => setForm({ ...form, organization: e.target.value })} className="bg-background/50 border-white/10" />
               </div>
               <div className="space-y-1.5">
-                <Label>Date</Label>
-                <Input value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} placeholder="e.g. Jan 2024" className="bg-background/50 border-white/10" />
+                <Label>Issue Date</Label>
+                <Input type="date" value={form.issueDate} onChange={e => setForm({ ...form, issueDate: e.target.value })} className="bg-background/50 border-white/10" />
               </div>
             </div>
             <div className="space-y-1.5">
@@ -118,8 +124,8 @@ export default function AdminCertificates() {
               <Input value={form.verifyUrl} onChange={e => setForm({ ...form, verifyUrl: e.target.value })} className="bg-background/50 border-white/10" />
             </div>
             <div className="space-y-1.5">
-              <Label>Certificate Image</Label>
-              <Input type="file" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] || null)} className="bg-background/50 border-white/10" />
+              <Label>Certificate Image or PDF</Label>
+              <Input type="file" accept="image/*,application/pdf" onChange={e => setImageFile(e.target.files?.[0] || null)} className="bg-background/50 border-white/10" />
               {editing?.imageUrl && !imageFile && <img src={editing.imageUrl} className="h-20 rounded-lg mt-2 object-cover" />}
             </div>
             <div className="flex gap-3 pt-2">
