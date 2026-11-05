@@ -77,7 +77,7 @@ export default function Home() {
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
             className="inline-block px-3 py-1 mb-4 border border-primary/30 rounded-full bg-primary/10 text-primary text-sm font-medium"
           >
-            Aspiring Software & Embedded Engineer
+            Aspiring Software & Electrical Engineer
           </motion.div>
 
           <h1 className="text-5xl md:text-7xl font-bold font-heading mb-6 leading-tight">
@@ -117,7 +117,7 @@ export default function Home() {
                     style={{ objectPosition: "center 15%" }}
                     onError={(e) => {
                       const el = e.currentTarget.parentElement!;
-                      el.innerHTML = `<div class="w-full h-full flex items-center justify-center bg-primary/10"><svg xmlns="http://www.w3.org/2000/svg" class="w-20 h-20 text-primary/40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg></div>`;
+                      el.innerHTML = `<div class="w-full h-full flex items-center justify-center bg-primary/10"><svg xmlns="http://www.w3.org/2000/svg" class="w-20 h-20 text-primary/40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7-7z" /></svg></div>`;
                     }}
                   />
                 )}

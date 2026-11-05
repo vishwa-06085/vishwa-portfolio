@@ -37,7 +37,7 @@ export default function About() {
               <Zap className="w-10 h-10 text-purple-500 mb-4" />
               <h3 className="text-xl font-bold mb-2">Core Passion</h3>
               <p className="text-muted-foreground">
-                 Passionate about building technology-driven solutions by combining embedded systems and software development, with a strong interest in creating scalable and efficient real-world applications.
+                 Passionate about building technology-driven solutions by combining electrical engineering and software development, with a strong interest in creating scalable and efficient real-world applications.
               </p>
             </CardContent>
           </Card>
@@ -47,7 +47,7 @@ export default function About() {
               <BookOpen className="w-10 h-10 text-blue-400 mb-4" />
               <h3 className="text-xl font-bold mb-2">Lifelong Learner</h3>
               <p className="text-muted-foreground">
-                Continuously learning and upgrading skills in software development, embedded systems, and emerging technologies to stay adaptable and relevant in a fast-evolving tech ecosystem.
+                Continuously learning and upgrading skills in software development, electrical engineering, and emerging technologies to stay adaptable and relevant in a fast-evolving tech ecosystem.
               </p>
             </CardContent>
           </Card>
